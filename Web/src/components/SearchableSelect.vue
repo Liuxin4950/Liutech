@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import Icon from '@/components/Icon.vue'
+import { useNestedLenis } from '@/composables/useLenis'
 
 interface Option {
   label: string
@@ -34,6 +35,10 @@ const open = ref(false)
 const query = ref('')
 const rootRef = ref<HTMLElement>()
 const searchInputRef = ref<HTMLInputElement>()
+const optionsRef = ref<HTMLElement | null>(null)
+
+// 下拉选项是独立的滚动容器，交给嵌套 Lenis 处理，避免被页面级滚动接管。
+useNestedLenis(optionsRef)
 
 const selectedValues = computed<(string | number)[]>(() => {
   const v = props.modelValue
@@ -136,7 +141,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
           <Icon name="search" size="14" class="search-icon" />
         </div>
       </div>
-      <div class="ss-options">
+      <div ref="optionsRef" class="ss-options" data-lenis-prevent>
         <div v-if="filteredOptions.length === 0" class="ss-empty">无匹配项</div>
         <div
           v-for="opt in filteredOptions"
