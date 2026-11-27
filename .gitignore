@@ -117,5 +117,7 @@ nginx/certs/
 .gstack/
 .mcp.json
 .gbrain-source
-
 .workbuddy-ai/
+.agents
+.claude
+.codex
