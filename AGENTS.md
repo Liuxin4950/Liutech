@@ -50,10 +50,9 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 - `Docs/架构/后端/AI服务/接口参考.md` — AI 服务接口参考
 - `Docs/README.md` — 文档统一入口；维护规则见 `Docs/AGENTS.md`
 - `Docs/归档/README.md` — 历史评估、需求与未实施方案
-- `Docs/架构/总览.md` — 当前生效的总体架构
+- `Docs/架构/README.md` — 当前生效的总体架构与模块化文档索引
 - `Docs/维护清单.md` — 已核实的维护事项与待验证边界
 - `Docs/SQL/sql.sql` — 两个数据库的唯一完整初始化脚本
-- `Docs/架构/README.md` — 模块化架构文档索引
 
 功能、接口、配置或数据库行为改变后同步相应现行文档，完成后核验文档链接、章节锚点、索引及路径大小写。历史材料不作为当前实现依据。
 

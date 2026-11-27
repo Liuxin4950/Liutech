@@ -1,6 +1,10 @@
-# 读者成长架构总览
+# 读者成长架构
 
 > 个人中心展示真实统计、收藏文章、已购资源和最近动态；读者奖励继续复用主后端积分和行为记录。
+
+## 目录
+
+浏览上报与清空见[浏览历史](../浏览历史/README.md)，统一编码和日志见[跨服务规范](../../跨服务规范.md)。
 
 ## 模块职责
 
@@ -22,7 +26,7 @@
 | [Profile.vue](../../../../Web/src/views/Profile.vue) | 资料编辑、签到、实时统计、浏览清空和内容布局；不再显示积分等级与静态徽章 |
 | [ProfileLibrary.vue](../../../../Web/src/components/ProfileLibrary.vue) | 收藏/已购分页面板，按需加载、旧请求失效、下架状态与重新下载 |
 | [postInteraction.ts](../../../../Web/src/stores/postInteraction.ts) | 复用现有交互通知：historyRevision 联动动态和统计，收藏事件刷新相关面板 |
-| [resource.ts](../../../../Web/src/services/resource.ts) | 认证用户购买列表的类型与 API，接口见[资源管理](../资源管理/总览.md) |
+| [resource.ts](../../../../Web/src/services/resource.ts) | 认证用户购买列表的类型与 API，接口见[资源管理](../资源管理/README.md) |
 | [初始化 SQL](../../../SQL/sql.sql) | `user_achievement_claims` 当前完整表结构；历史迁移已折叠，不保留重复脚本 |
 | [真实集成测试](../../../../LiuTech/src/test/integration/reader_achievements.py) | 本地 API/MySQL 并发、事务回滚、行为隔离与清理 |
 
@@ -67,9 +71,11 @@ Profile 清空 / 浏览历史页清空 → PostService.clearViewHistory 成功
 
 清空只物理删除当前用户的 user_view_history，动态的 view 项随数据源消失；收藏、评论、签到、奖励和购买记录保留。请求失败不发送变更通知，不把已有数据伪装成已清空。账号切换或组件卸载后忽略旧请求。
 
-## 细分文档
+## 签到并发与积分统计
 
-浏览上报与清空见[浏览历史](../浏览历史/总览.md)，统一编码和日志见[跨服务规范](../../跨服务规范.md)。
+CheckinService 先以 selectActiveForUpdate 锁用户，再检查当日记录、插入签到并调用 PointsService。此顺序与余额写入一致，避免并发签到先持有外键共享锁、后升级用户写锁形成死锁。唯一键冲突仍转换为“今日已签到”，同一用户同日只发一次奖励。
+
+管理端发放/消耗按 points_transactions.amount 正负聚合，包含成就和负向 admin_adjust；前端来源名称按 PointsService 的实际常量展示。
 
 ## 陷阱与约束
 
@@ -80,9 +86,3 @@ Profile 清空 / 浏览历史页清空 → PostService.clearViewHistory 成功
 - 前端请求使用代次避免账号切换后旧数据回填；领取期间禁用连点只是交互优化，数据库才是防重依据。
 - 迁移需在主库执行，回退代码仍保留领取表与积分流水；不能删除领取记录让用户再次领奖。
 - 集成脚本仅连接本机，创建专属测试账号/文章；按测试生成的 ID 清理，失败注入触发器只影响该测试用户，不包含凭据。
-
-## 签到并发与积分统计
-
-CheckinService 先以 selectActiveForUpdate 锁用户，再检查当日记录、插入签到并调用 PointsService。此顺序与余额写入一致，避免并发签到先持有外键共享锁、后升级用户写锁形成死锁。唯一键冲突仍转换为“今日已签到”，同一用户同日只发一次奖励。
-
-管理端发放/消耗按 points_transactions.amount 正负聚合，包含成就和负向 admin_adjust；前端来源名称按 PointsService 的实际常量展示。

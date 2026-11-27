@@ -1,6 +1,10 @@
-# Banner 架构总览
+# Banner 架构
 
 > 全局常驻 Banner 系统：双形态（hero / subheader）、无状态 store 定制、页面级路由重置。读完能定位到各页面的 Banner 定制入口与展示层逻辑。
+
+## 目录
+
+暂无细分文档（单文档未超 500 行，后续按子领域拆分：轮播数据流、页面标题组合、响应式与配色）。
 
 ## 模块职责
 
@@ -61,10 +65,6 @@ Banner 是 `MainLayout` 中常驻的全局横幅组件，承担两类职责：
 - 标题高亮 `bannerTitleHighlight`（114-119 行）：定制态用 `config.titleHighlight`；仅纯默认态（无定制且无接口轮播数据）追加 `LiuTech`；接口轮播图用自身标题不追加
 - 配色：默认欢迎语（`is-fallback`，120-124 行）`LiuTech` 蓝色（`--color-primary`）+ 副标题橙色（`--color-secondary`）；无图模式（`is-dark`）标题橙色高亮延续页面标题组合语言
 - hero 模式图片带 Ken Burns 缓慢放大动画；无图时渐变底 + 径向光斑（`banner-decor`）
-
-## 细分文档
-
-暂无细分文档（单文档未超 500 行，后续按子领域拆分：轮播数据流、页面标题组合、响应式与配色）。
 
 ## 陷阱与约束
 

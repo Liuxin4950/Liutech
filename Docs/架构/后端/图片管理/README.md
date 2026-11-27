@@ -1,6 +1,14 @@
-# 图片管理架构总览
+# 图片管理架构
 
 > 图片的上传、去重、压缩、存储、引用计数与清理。读完本文能看懂一张图从「粘贴进编辑器」到「被 N 篇文章引用」再到「无人引用被清理」的完整生命周期。
+
+## 目录
+
+| 文档 | 内容 |
+| --- | --- |
+| [上传与去重](上传与去重.md) | 上传链路、哈希去重、压缩与格式处理（含 RGBA/CMYK 两个坑） |
+| [引用计数与对账](引用计数与对账.md) | usage_count 机制、触发点、每日对账、管理端清理与溯源 |
+| [存储抽象](存储抽象.md) | FileStorage 接口、本地 + COS 双实现、URL 形态、切换与迁移流程 |
 
 ## 模块职责
 
@@ -9,27 +17,6 @@
 1. **存得下**：上传 → 校验 → 压缩 → 存入存储层（`FileStorage` 双实现：本地磁盘默认 / 腾讯云 COS 按 `cos.enabled` 切换，详见[存储抽象](存储抽象.md)）
 2. **不重复**：按文件内容哈希（SHA-256）去重，相同图片全局只存一份，跨用户共享
 3. **数得清**：每张图维护引用计数 `usage_count`（多少篇文章/封面/头像在用它），每日定时全量对账纠偏，管理端可凭计数安全清理
-
-## 核心机制一图流
-
-```
-TinyMCE 粘贴/选择图片
-  └→ FileUploadController.uploadImageForTinyMCE（ADMIN 校验）
-      └→ FileUploadService.uploadImage（用户/类型/大小校验）
-          └→ ImagesService.uploadImage【去重 + 压缩 + 入库】
-              ├─ 哈希命中已有图片 → 直接返回旧记录（不存新文件）
-              └─ 未命中 → 压缩 → FileStorage.save → DB 插入（usage_count=0）
-
-文章与社区角色保存
-  └→ PostsService / CommunityService → ImageReferenceService【引用计数唯一入口】
-      └→ images.usage_count ±N
-
-每日 02:55
-  └→ ImageUsageReconcileService.reconcileUsageCount【对账：全量重数一遍】
-
-管理端
-  └→ ImagesAdminService（软删/物理删/孤立清理/引用溯源，都看 usage_count）
-```
 
 ## 文件地图
 
@@ -53,13 +40,26 @@ TinyMCE 粘贴/选择图片
 | [\`mapper/ImagesMapper.java\`](../../../../LiuTech/src/main/java/chat/liuxin/liutech/mapper/ImagesMapper.java) | SQL：selectByHash / incrementUsageCount / resetUsageCount |
 | [\`utils/FileUtil.java:175\`](../../../../LiuTech/src/main/java/chat/liuxin/liutech/utils/FileUtil.java) | 纯工具：路径归一化（兼容 COS URL）、HTML 图片 URL 提取、格式探测、哈希 |
 
-## 细分文档
+## 数据流概览
 
-| 文档 | 内容 |
-| --- | --- |
-| [上传与去重](上传与去重.md) | 上传链路、哈希去重、压缩与格式处理（含 RGBA/CMYK 两个坑） |
-| [引用计数与对账](引用计数与对账.md) | usage_count 机制、触发点、每日对账、管理端清理与溯源 |
-| [存储抽象](存储抽象.md) | FileStorage 接口、本地 + COS 双实现、URL 形态、切换与迁移流程 |
+```
+TinyMCE 粘贴/选择图片
+  └→ FileUploadController.uploadImageForTinyMCE（ADMIN 校验）
+      └→ FileUploadService.uploadImage（用户/类型/大小校验）
+          └→ ImagesService.uploadImage【去重 + 压缩 + 入库】
+              ├─ 哈希命中已有图片 → 直接返回旧记录（不存新文件）
+              └─ 未命中 → 压缩 → FileStorage.save → DB 插入（usage_count=0）
+
+文章与社区角色保存
+  └→ PostsService / CommunityService → ImageReferenceService【引用计数唯一入口】
+      └→ images.usage_count ±N
+
+每日 02:55
+  └→ ImageUsageReconcileService.reconcileUsageCount【对账：全量重数一遍】
+
+管理端
+  └→ ImagesAdminService（软删/物理删/孤立清理/引用溯源，都看 usage_count）
+```
 
 ## 陷阱与约束
 
@@ -68,4 +68,4 @@ TinyMCE 粘贴/选择图片
 - 软删除文章/图片**不**减 usage_count（对账会修正），物理删除才需要计数为 0
 - 图片去重按文件内容哈希，跨用户共享同一文件；删除时影响所有引用者（管理端有引用警告）
 - 孤立清理排除最近 24 小时上传的图片，避免误删"粘贴了还没保存"的图
-- 跨服务约束（上传路径绑定、URL 策略）见 [Docs/架构/总览.md](../../总览.md)，不在此重复
+- 跨服务约束（上传路径绑定、URL 策略）见 [Docs/架构/README.md](../../README.md)，不在此重复

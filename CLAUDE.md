@@ -29,7 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - token 读写：`Web/src/utils/auth.ts` 与 `Admin/src/utils/auth.ts`（`getToken`/`setToken`/`removeToken`/`isLoggedIn`），其它文件不许直接碰 `localStorage` 的 token。
 - SSE 协议解析：`Web/src/services/sse.ts`（`parseSseEventText` + `readSseStream`），**不要**在业务里再写分帧/JSON 解析。
 - 写作助手流式客户端：`Web/src/services/writingStream.ts`，两端的 `adminAgent.ts` / `agent.ts` 只是注入 baseURL 与 token 的薄封装。
-- SSE解析、写作流式客户端、写作预览状态机 `writingReview.ts` 与会话逻辑 `writingSession.ts` 在 Web 与 Admin 各存一份**逐字节一致**的镜像文件（两个独立 Vite 根），改一侧必须同步另一侧并核验 Web/Admin 四对镜像文件逐字节一致。细节见[网络封装](Docs/架构/设计/网络封装/总览.md)，自动化工作流状态见[维护清单](Docs/维护清单.md)。
+- SSE解析、写作流式客户端、写作预览状态机 `writingReview.ts` 与会话逻辑 `writingSession.ts` 在 Web 与 Admin 各存一份**逐字节一致**的镜像文件（两个独立 Vite 根），改一侧必须同步另一侧并核验 Web/Admin 四对镜像文件逐字节一致。细节见[网络封装](Docs/架构/设计/网络封装/README.md)，自动化工作流状态见[维护清单](Docs/维护清单.md)。
 
 ## 🛠️ 如何运行
 
@@ -94,7 +94,7 @@ docker compose logs -f backend               # 跟踪后端日志
 - **文件上传**：容器内 `/app/uploads` 由 `UPLOADS_PATH` 指定命名卷或宿主机目录；保留云端现有 `/liuxin/uploads` 挂载，**不要** `docker compose down -v`（清空持久卷）。
 - **图片 URL 策略**：本地存储返回 `/uploads/...` 相对 URL，COS 使用配置的完整域名；新代码复用 `FileStorage` 与 `FileUtil`，不要为开发代理问题改 `SERVER_BASE_URL`。具体口径见[存储抽象](Docs/架构/后端/图片管理/存储抽象.md)。
 - **SSE（AI 流式响应）** Nginx 必须 `proxy_buffering off;` 并提高 `proxy_read_timeout`；**不要**给非 SSE 路径加 `proxy_set_header Accept "text/event-stream";`（破坏 JSON 响应 406）。
-- **域名拓扑**：主站 `liuxin.chat` 走腾讯云 CDN 回源 443；后台 `admin.liuxin.chat` A 记录直连源站绕开 CDN（443）。主站与后台分别使用各自域名的独立证书，后台不发 HSTS；81 端口为其备用入口。详见 [部署运维总览](Docs/架构/运维/部署运维/总览.md)。
+- **域名拓扑**：主站 `liuxin.chat` 走腾讯云 CDN 回源 443；后台 `admin.liuxin.chat` A 记录直连源站绕开 CDN（443）。主站与后台分别使用各自域名的独立证书，后台不发 HSTS；81 端口为其备用入口。详见 [部署运维总览](Docs/架构/运维/部署运维/README.md)。
 - **HTTPS 证书**位置（生产）：`/opt/liutech/nginx/` 下分别保存 `liuxin.chat_bundle.crt`/`liuxin.chat.key` 和 `admin.liuxin.chat_bundle.crt`/`admin.liuxin.chat.key`，通过只读卷挂载给 Nginx。
 - **nginx 配置烤进镜像**：两边共用原 Dockerfile 与 `conf.d/default.conf` 的 HTTPS 配置，修改配置需重建镜像。本地 Docker 是部署预演，需要验证 Nginx 的完整入口链路；仅发布 Nginx 的 `80/443/81`，其它服务不发布宿主机端口，不新增模式配置或启动脚本。本机测试证书仍走既有证书挂载。
 - **CORS allowedOrigins 双服务同步**：新增前端访问域名时，`LiuTech` 与 `LiuTech-AI` 两个 `SecurityConfig.java` 的 `allowedOrigins` 必须同步添加，否则该域名跨域请求被拦。
@@ -105,9 +105,9 @@ docker compose logs -f backend               # 跟踪后端日志
 
 工作流靠判断力 + [`.claude/rules/style.md`](.claude/rules/style.md) 沟通风格，不设强制流程文档。复杂功能先口头确认方案再动手，做完按规范提交。
 
-**高风险领域**（认证授权、积分支付、数据库结构、上传下载、AI/SSE/TTS、Nginx/Docker/部署、跨服务调用）改动要特别谨慎：先读相关代码和 [当前架构.md](Docs/架构/总览.md)，确认影响范围再动手，不猜测。
+**高风险领域**（认证授权、积分支付、数据库结构、上传下载、AI/SSE/TTS、Nginx/Docker/部署、跨服务调用）改动要特别谨慎：先读相关代码和 [当前架构.md](Docs/架构/README.md)，确认影响范围再动手，不猜测。
 
-**架构文档**：新增或大改功能模块时，在 `Docs/架构/<模块>/` 下补充文档并更新 `Docs/架构/README.md` 索引；每个模块以「总览.md」为入口，单一领域文档不超过 500 行。
+**架构文档**：新增或大改功能模块时，在 `Docs/架构/<模块>/` 下补充文档并更新 `Docs/架构/README.md` 索引；每个模块以「README.md」为入口，单一领域文档不超过 500 行。
 
 **Commit message 规范**（过程产物的「为什么」「怎么验证」由 commit 承担，不单独写开发记录文件）：
 
@@ -135,8 +135,7 @@ docker compose logs -f backend               # 跟踪后端日志
 - `README.md` - 完整功能介绍、特性列表、部署流程（产品向）
 - `LiuTech/src/main/java/chat/liuxin/liutech/controller/` - 后端 API 完整参考
 - `Docs/架构/运维/部署运维/部署操作.md` - 当前生产发布、验证与回退
-- `Docs/架构/总览.md` - 当前生效的总体架构
-- `Docs/架构/README.md` - 模块化架构文档索引，接手某模块先读对应目录的「总览.md」
+- `Docs/架构/README.md` - 当前生效的总体架构与模块化文档索引，接手某模块先读对应目录的「README.md」
 - `AGENTS.md` - 给 Codex 的精简指引，指向本文件；改动约定时两处保持同步
 - `.claude/skills/` - `deploy.md`（部署步骤）、`docs-architecture/`（架构文档维护规范）
 - `Docs/README.md` — 文档统一入口；`Docs/AGENTS.md` 约定维护与归档，`Docs/维护清单.md` 汇总已核实事项
